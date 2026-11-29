@@ -11,8 +11,9 @@
     {% endif %}
     {% endwith %}
     <h2>Add a reference</h2>
-    <a href="/create" role="button">Add reference</a>
-    <a href="/export-all" role="button">Export all</a>
+    <a href="{{ url_for('add_reference') }}" role="button">Add reference manually</a>
+    <a href="{{ url_for('add_reference_by_doi') }}" role="button">Add reference by DOI</a>
+    <a href="{{ url_for('export_all') }}" role="button">Export all</a>
 
     <form method="get" action="/">
       <label for="sort">Sort references by:</label>

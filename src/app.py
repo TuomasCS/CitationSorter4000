@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from urllib.parse import urlsplit
 import requests
 
-from flask import abort, redirect, render_template, request, url_for, flash
+from flask import abort, redirect, render_template, request, url_for, flash, session
 from src.config import app
 from src.db_helper import (
     add_source,
@@ -17,6 +17,7 @@ from src.reference_config import (
     ENTRY_TYPE_ALIASES,
     FIELD_LABELS,
     bibtex_field_to_table_field,
+    BIBTEX_ENTRY_TYPE_NAMES,
 )
 
 SORT_OPTIONS = {
@@ -108,16 +109,19 @@ def _create_bibtex(reference): # converts the information into bibtex
     reference_type = (_reference_value(reference, "type") or "").strip()
 
     entry_type = ENTRY_TYPE_ALIASES.get(reference_type, "misc")
-    author = _reference_value(reference, "author") or ""
-    author_name = author.split(" and ", 1)[0].strip()
-    surname = author_name.split(",", 1)[0] if "," in author_name else author_name.split()[-1] if author_name else ""
-    key_parts = (
-        surname,
-        _reference_value(reference, "publish_year"),
-        _reference_value(reference, "name"),
-    )
-    citation_key = "".join(re.sub(r"[^A-Za-z0-9]", "", str(part)) for part in key_parts)
-    citation_key = citation_key or "Reference"
+    citation_key = str(_reference_value(reference, "citation_key") or "").strip()
+
+    if not citation_key:
+        author = _reference_value(reference, "author") or ""
+        author_name = author.split(" and ", 1)[0].strip()
+        surname = author_name.split(",", 1)[0] if "," in author_name else author_name.split()[-1] if author_name else ""
+        key_parts = (
+            surname,
+            _reference_value(reference, "publish_year"),
+            _reference_value(reference, "name"),
+        )
+        citation_key = "".join(re.sub(r"[^A-Za-z0-9]", "", str(part)) for part in key_parts)
+        citation_key = citation_key or "Reference"
 
     columns = REFERENCE_FIELD_SCHEMAS[entry_type]["required"] + REFERENCE_FIELD_SCHEMAS[entry_type]["optional"]
     fields = []
@@ -160,18 +164,23 @@ def _split_bibtex_items(text):
     return [item for item in items if item]
 
 
-def get_reference_from_doi(doi):
-    response = requests.get(
-        f"https://doi.org/{doi}",
-        headers={"Accept": "application/x-bibtex"},
-        timeout=10
-    )
-    value = response.text
-    info_start = value.find("{")
-    type = value[2:info_start]
-    info_list = _split_bibtex_items(value[info_start+1:len(value)-1])
+def get_reference_info_from_bibtex(value):
+    if not value or not isinstance(value, str):
+        return None
 
-    reference = {"type": type}
+    match = re.match(r"\s*@([A-Za-z]+)\s*\{", value, flags=re.DOTALL)
+    if not match:
+        return None
+
+    bibtex_type = match.group(1).casefold()
+    info_start = value.find("{")
+    closing_index = value.rfind("}")
+    if info_start < 0 or closing_index <= info_start:
+        return None
+
+    bibtex_body = value[info_start + 1:closing_index]
+    info_list = _split_bibtex_items(bibtex_body)
+    reference = {"type": bibtex_type}
 
     for info in info_list:
         if "=" not in info:
@@ -183,13 +192,27 @@ def get_reference_from_doi(doi):
         if re.fullmatch(r"\{.*\}", field_value, flags=re.DOTALL):
             field_value = re.sub(r"^\{|\}$", "", field_value)
 
-        table_field = bibtex_field_to_table_field(field.strip())
+        table_field = bibtex_field_to_table_field(field.strip().casefold())
 
         if table_field:
             reference[table_field] = field_value.strip()
 
     return reference
-    
+
+
+def _normalize_doi(doi):
+    doi = (doi or "").strip()
+    doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
+    doi = re.sub(r"^doi:\s*", "", doi, flags=re.IGNORECASE)
+    return doi
+
+
+def _bibtex_type_to_natural_name(bibtex_type):
+    bibtex_type = (bibtex_type or "").strip().casefold()
+    name = BIBTEX_ENTRY_TYPE_NAMES.get(bibtex_type)
+    return name if name in ENTRY_TYPE_ALIASES else "Online source"
+
+
 @app.template_filter("field_label")
 def field_label(column):
     labels = FIELD_LABELS
@@ -266,6 +289,15 @@ def add_reference():
     form_values = request.form if is_post else {}
     type_values = form_values if is_post else request.args
     type_input = type_values.get("type", "").strip()
+
+    doi_prefill = None
+    if not is_post:
+        doi_reference = session.pop("doi_reference", None)
+        if doi_reference:
+            type_input = doi_reference["type"]
+            form_values = doi_reference
+            doi_prefill = doi_reference.get("doi", "").strip()
+
     entry = ENTRY_TYPE_ALIASES.get(type_input)
     fields = REFERENCE_FIELD_SCHEMAS.get(entry)
     error = None
@@ -278,43 +310,76 @@ def add_reference():
             field: form_values.get(field, "").strip()
             for field in fields["required"] + fields["optional"]
         }
-        missing = [
-            field_label(field) for field in fields["required"] if not values[field]
-        ]
-        year = values.get("publish_year", "")
-        url = values.get("url", "")
-
-        if missing:
-            error = f"Required fields: {', '.join(missing)}."
-        elif year and not re.fullmatch(r"[0-9]{1,4}", year):
-            error = "Publication year must contain one to four digits."
-        elif url:
-            try:
-                parsed = urlsplit(url)
-                valid_url = (
-                    parsed.scheme in {"http", "https"}
-                    and bool(parsed.hostname)
-                    and parsed.port != 0
-                    and not any(char.isspace() or ord(char) < 32 for char in url)
-                )
-            except ValueError:
-                valid_url = False
-            if not valid_url:
-                error = "Enter a valid HTTP or HTTPS URL."
+        values["type"] = type_input
+        error = _validate_reference(values, fields)
 
         if error is None:
-            flash("Reference has beeen successfully added")
+            flash("Reference has been successfully added")
             add_source(form_values)
             return redirect(url_for("index"))
 
-    return render_template(
-        "add_reference.html",
-        type_input=type_input,
-        entry_types=ENTRY_TYPE_ALIASES,
-        fields=fields,
-        form_values=form_values,
-        error=error,
-    ), 400 if error else 200
+    template_context = {
+        "type_input": type_input,
+        "entry_types": ENTRY_TYPE_ALIASES,
+        "fields": fields,
+        "form_values": form_values,
+        "error": error,
+    }
+    if doi_prefill:
+        template_context["doi_prefill"] = True
+
+    return render_template("add_reference.html", **template_context), 400 if error else 200
+
+
+@app.route("/create/doi", methods=["GET", "POST"])
+def add_reference_by_doi():
+    if request.method == "GET":
+        return render_template(
+            "add_reference.html",
+            doi=True,
+            doi_value="",
+            error=None,
+        )
+
+    doi = _normalize_doi(request.form.get("doi", ""))
+    if not doi:
+        return render_template(
+            "add_reference.html",
+            doi=True,
+            doi_value="",
+            error="Enter a DOI.",
+        ), 400
+
+    try:
+        response = requests.get(
+            f"https://doi.org/{doi}",
+            headers={"Accept": "application/x-bibtex"},
+            timeout=10,
+        )
+        response.raise_for_status()
+    except requests.RequestException:
+        return render_template(
+            "add_reference.html",
+            doi=True,
+            doi_value=doi,
+            error="Could not retrieve reference information from DOI.",
+        ), 502
+
+    reference = get_reference_info_from_bibtex(response.text)
+    if reference is None:
+        return render_template(
+            "add_reference.html",
+            doi=True,
+            doi_value=doi,
+            error="The DOI did not return BibTeX reference information.",
+        ), 502
+
+    bibtex_type = reference.pop("type")
+    reference["type"] = _bibtex_type_to_natural_name(bibtex_type)
+    reference["doi"] = reference.get("doi") or doi
+
+    session["doi_reference"] = reference
+    return redirect(url_for("add_reference"))
 
 
 @app.route("/ref/<int:source_id>/edit", methods=["GET", "POST"])

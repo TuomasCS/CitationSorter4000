@@ -10,7 +10,7 @@ REFERENCE_FIELD_SCHEMAS = {
     "book": {
         "required": ["name", "author"],
         "optional": [
-            "publisher", "publish_year", "chapter",
+            "publisher", "publish_year", "publish_month", "chapter",
             "doi", "url", "isbn", "issn", "note"
         ]
     },
@@ -161,6 +161,24 @@ FIELD_LABELS = {
         "note": "Note",
         "extra_fields": "Additional Fields",
     }
+
+BIBTEX_ENTRY_TYPE_NAMES = {
+    "article": "Article",
+    "book": "Book",
+    "booklet": "Booklet",
+    "inbook": "In book",
+    "incollection": "In collection",
+    "inproceedings": "Conference",
+    "manual": "Technical manual",
+    "mastersthesis": "Master's thesis",
+    "misc": "Online source",
+    "phdthesis": "PHD's thesis",
+    "proceedings": "Conference proceeding",
+    "techreport": "Technical report",
+    "unpublished": "Unpublished",
+    "online": "Online source",
+    "report": "Technical report",
+}
 
 def bibtex_field_to_table_field(field):
     for column in FIELD_LABELS:

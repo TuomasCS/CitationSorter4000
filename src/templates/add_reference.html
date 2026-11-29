@@ -1,51 +1,82 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Add reference</title>
+    <title>{% if doi %}Add reference by DOI{% else %}Add reference{% endif %}</title>
   </head>
   <body>
-    <h1>Add reference</h1>
-    {% if error %}
-      <p role="alert">{{ error }}</p>
-    {% endif %}
-    <form method="GET" action="/create">
-      <label for="reference_type">Reference type:</label>
-      <select id ="reference_type" name="type" required onchange="this.form.requestSubmit()">
-          <option value="">Select a reference type</option>
-          {% for type in entry_types %}
-          {% if type == type_input %}
-          <option value="{{ type }}" selected>{{ type }}</option>
-          {% else %}
-          <option value="{{ type }}">{{ type }}</option>
-          {% endif %}
-          {% endfor %}
-      </select>
-    </form>
-    {% if fields %}
-    <form method="POST" action="/create">
-      <input type="hidden" name="type" value="{{ type_input }}">
-      {% for field in fields.required + fields.optional %}
-        <label for="{{ field }}">{{ field | field_label }}</label>
+    {% if doi %}
+      <h1>Add reference by DOI</h1>
+      {% if error %}
+        <p role="alert">{{ error }}</p>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('add_reference_by_doi') }}">
+        <label for="doi">DOI:</label>
         <input
-          id="{{ field }}"
-          name="{{ field }}"
-          value="{{ form_values.get(field, '') }}"
-          {% if field == 'publish_year' %}
-            type="text" inputmode="numeric" pattern="[0-9]{1,4}"
-            title="Enter a year using one to four digits"
-          {% elif field == 'url' %}
-            type="url"
-          {% elif field == 'access_date' %}
-            type="date"
-          {% else %}
-            type="text"
-          {% endif %}
-          {% if field in fields.required %}required{% endif %}
+          id="doi"
+          name="doi"
+          type="text"
+          value="{{ doi_value }}"
+          placeholder="10.1007/978-0-387-84858-7"
+          required
         >
-      {% endfor %}
+        <button type="submit">Find reference</button>
+      </form>
 
-      <button type="submit">Add Reference</button>
-    </form>
+      <p><a href="{{ url_for('add_reference') }}">Add manually instead</a></p>
+    {% else %}
+      <h1>Add reference</h1>
+      {% if error %}
+        <p role="alert">{{ error }}</p>
+      {% endif %}
+
+      {% if doi_prefill is defined and doi_prefill %}
+        <p>Reference type: <strong>{{ type_input }}</strong></p>
+        <p>Review the fields fetched from the DOI, then submit to add the reference.</p>
+      {% else %}
+        <form method="GET" action="{{ url_for('add_reference') }}">
+          <label for="reference_type">Reference type:</label>
+          <select id="reference_type" name="type" required onchange="this.form.requestSubmit()">
+            <option value="">Select a reference type</option>
+            {% for type in entry_types %}
+              <option value="{{ type }}" {% if type == type_input %}selected{% endif %}>{{ type }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      {% endif %}
+
+      {% if fields %}
+        <form method="POST" action="{{ url_for('add_reference') }}">
+          <input type="hidden" name="type" value="{{ type_input }}">
+          {% if doi_prefill is defined and doi_prefill %}
+            <input type="hidden" name="citation_key" value="{{ form_values.get('citation_key', '') }}">
+          {% endif %}
+
+          {% for field in fields.required + fields.optional %}
+            <label for="{{ field }}">{{ field | field_label }}</label>
+            <input
+              id="{{ field }}"
+              name="{{ field }}"
+              value="{{ form_values.get(field, '') }}"
+              {% if field == 'publish_year' %}
+                type="text" inputmode="numeric" pattern="[0-9]{1,4}"
+                title="Enter a year using one to four digits"
+              {% elif field == 'url' %}
+                type="url"
+              {% elif field == 'access_date' %}
+                type="date"
+              {% else %}
+                type="text"
+              {% endif %}
+              {% if field in fields.required %}required{% endif %}
+            >
+          {% endfor %}
+
+          <button type="submit">Add Reference</button>
+        </form>
+      {% endif %}
+
+      <p><a href="{{ url_for('index') }}">Cancel</a></p>
     {% endif %}
-
   </body>
+</html>
