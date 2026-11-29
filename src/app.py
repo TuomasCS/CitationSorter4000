@@ -256,9 +256,8 @@ def _validate_reference(values, fields):
             return "Enter a valid HTTP or HTTPS URL."
     return None
 
-
-@app.route("/")
-def index():
+@app.route("/", endpoint="index")
+def app_index():
     references, sort_by = _sort_references(
         get_all_sources(), request.args.get("sort", "default")
     )
