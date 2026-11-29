@@ -235,7 +235,7 @@ def _validate_reference(values, fields):
 
 
 @app.route("/")
-def index():
+def app_index():
     references, sort_by = _sort_references(
         get_all_sources(), request.args.get("sort", "default")
     )
