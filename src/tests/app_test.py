@@ -368,6 +368,107 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertEqual(response.headers["Location"], "/")
         hide_source.assert_called_once_with(17)
 
+    def test_reset_db_resets_sources_and_redirects(self):
+        with patch.object(app_module, "reset") as reset:
+            response = self.client.get("/reset_db")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/")
+        reset.assert_called_once_with()
+
+    def test_create_reference_rejects_invalid_http_url(self):
+        form = {
+            "name": "A title",
+            "type": "Website",
+            "author": "A Writer",
+            "url": "ftp://example.test",
+        }
+        with patch.object(app_module, "add_source") as add_source, patch.object(
+            app_module, "render_template", return_value="invalid form"
+        ) as render:
+            response = self.client.post("/create", data=form)
+
+        self.assertEqual(response.status_code, 400)
+        add_source.assert_not_called()
+        self.assertEqual(
+            render.call_args.kwargs["error"],
+            "Enter a valid HTTP or HTTPS URL.",
+        )
+
+    def test_add_reference_by_doi_get_and_empty_post(self):
+        get_response = self.client.get("/create/doi")
+        self.assertEqual(get_response.status_code, 200)
+        self.assertIn(b"doi", get_response.data)
+
+        post_response = self.client.post("/create/doi", data={"doi": "  "})
+        self.assertEqual(post_response.status_code, 400)
+        self.assertIn(b"Enter a DOI.", post_response.data)
+
+    def test_add_reference_by_doi_handles_retrieval_failure(self):
+        with patch.object(app_module.requests, "get") as get:
+            get.side_effect = app_module.requests.RequestException("network error")
+            response = self.client.post("/create/doi", data={"doi": "10.1234/test"})
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn(b"Could not retrieve reference information", response.data)
+
+    def test_add_reference_by_doi_accepts_bibtex_and_stores_prefill(self):
+        mock_response = SimpleNamespace(
+            text="@book{demo, title={A Book}, author={Ada Lovelace}, year={1843}}",
+            raise_for_status=lambda: None,
+        )
+        with patch.object(app_module.requests, "get", return_value=mock_response):
+            response = self.client.post(
+                "/create/doi",
+                data={"doi": "https://doi.org/10.1234/test"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/create")
+        with self.client.session_transaction() as session:
+            prefill = session["doi_reference"]
+        self.assertEqual(prefill["type"], "Book")
+        self.assertEqual(prefill["doi"], "10.1234/test")
+
+    def test_bibtex_parser_and_normalizer_cover_supported_formats(self):
+        bibtex = '@article{demo, title={A &amp; B}, year={2024}}'
+
+        parsed = app_module.get_reference_info_from_bibtex(bibtex)
+
+        self.assertEqual(parsed["citation_key"], "demo")
+        self.assertEqual(parsed["type"], "article")
+        self.assertEqual(parsed["name"], "A &amp; B")
+        self.assertEqual(parsed["publish_year"], "2024")
+        self.assertEqual(
+            app_module._normalize_doi("https://dx.doi.org/10.1234/test"),
+            "10.1234/test",
+        )
+
+    def test_edit_and_delete_missing_references_return_not_found(self):
+        with patch.object(app_module, "get_source", return_value=None):
+            edit_response = self.client.post("/ref/999/edit", data={"type": "Book"})
+            delete_response = self.client.post("/ref/999/delete")
+
+        self.assertEqual(edit_response.status_code, 404)
+        self.assertEqual(delete_response.status_code, 404)
+
+    def test_edit_reference_rejects_unknown_requested_type(self):
+        reference = ReferenceData(
+            id=17, type="Book", name="A Book", author="A Writer", publish_year=2001
+        )
+        with patch.object(app_module, "get_source", return_value=reference), patch.object(
+            app_module, "update_source"
+        ) as update_source, patch.object(
+            app_module, "render_template", return_value="invalid edit"
+        ) as render:
+            response = self.client.post(
+                "/ref/17/edit", data={"type": "Unknown type", "name": "A Book"}
+            )
+
+        self.assertEqual(response.status_code, 400)
+        update_source.assert_not_called()
+        self.assertEqual(render.call_args.kwargs["error"], "Select a valid reference type.")
+
 
 if __name__ == "__main__":
     unittest.main()
