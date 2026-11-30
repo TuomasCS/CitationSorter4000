@@ -2,36 +2,47 @@
 <html>
   <head>
     <title>Citation Sorter</title>
+    <link rel="stylesheet" href="/static/main.css">
   </head>
   <body>
-    <h1>Welcome to Citation Sorting!</h1>
+    <h1>Citation Sorter 4000</h1>
     {% with message = get_flashed_messages() %}
     {% if message %}
     {{ message[0] }}
     {% endif %}
     {% endwith %}
+<<<<<<< HEAD
     <h2>Add a reference</h2>
     <a href="{{ url_for('add_reference') }}" role="button">Add reference manually</a>
     <a href="{{ url_for('add_reference_by_doi') }}" role="button">Add reference by DOI</a>
     <a href="{{ url_for('export_all') }}" role="button">Export all</a>
+=======
+>>>>>>> 5114f3d (Add CSS to index.html)
 
-    <form method="get" action="/">
-      <label for="sort">Sort references by:</label>
-      <select id="sort" name="sort">
-        {% for option, label in sort_options.items() %}
-          <option value="{{ option }}" {% if option == sort_by %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-      <button type="submit">Sort</button>
-    </form>
+    <div class="boxed">
+      <h2>Add a reference</h2>
+      <a href="/create" role="button">Add reference</a>
+      <a href="/export-all" role="button">Export all</a>
+    </div>
 
     {% if references %}
       <h2>List of your added references</h2>
+      <div class="selection">
+        <form method="get" action="/">
+          <label for="sort">Sort references by:</label>
+          <select id="sort" name="sort">
+            {% for option, label in sort_options.items() %}
+              <option value="{{ option }}" {% if option == sort_by %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Sort</button>
+        </form>
+      </div>
       <ul>
         {% for reference in references %}
-          <li>
+          <div class="item">
             <a href="/ref/{{ reference.id }}">{{ reference.name }}</a>
-          </li>
+          </div>
         {% endfor %}
       </ul>
     {% else %}

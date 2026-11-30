@@ -1,0 +1,46 @@
+body {
+  background-color : azure;
+  font-family: Monospace;
+}
+
+h1 {
+  font-size: 30px;
+  border-radius: 20px;
+  background-color: cornflowerblue;
+  padding: 20px;
+  width: 400px;
+  text-align: center;
+}
+
+h2 {
+  margin: 10px;
+  background-color; aliceblue;
+  padding: 5px;
+}
+
+a {
+  padding: 10px;
+  padding-bottom: 20px;
+  margin-bottom: 5px;
+}
+
+label {
+  padding: 10px;
+}
+
+.selection {
+  padding: 5px;
+}
+
+.boxed {
+  margin: 5px;
+
+  border-color: cornflowerblue;
+  border-style: inset;
+}
+
+.item {
+  background-color: white;
+  padding: 1em;
+  margin: 0.5em 0.5em;
+}
