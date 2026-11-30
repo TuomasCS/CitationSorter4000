@@ -11,6 +11,7 @@ from src.db_helper import (
     get_source,
     hide_source,
     update_source,
+    reset,
 )
 from src.reference_config import (
     REFERENCE_FIELD_SCHEMAS,
@@ -269,6 +270,12 @@ def app_index():
         sort_options=SORT_OPTIONS,
         sort_by=sort_by,
     )
+
+
+@app.route("/reset_db")
+def reset_db():
+    reset()
+    return redirect(url_for("index"))
 
 
 @app.route("/export-all")

@@ -100,6 +100,12 @@ def hide_source(source_id):
 def delete_source(source_id):
    hide_source(source_id)
 
+def reset():
+   sql = text("DELETE FROM sources")
+   db.session.execute(sql)
+   db.session.commit()
+
+
 if __name__ == "__main__":
    with app.app_context():
       setup_db()
