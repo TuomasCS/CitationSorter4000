@@ -2,13 +2,14 @@
 Library  Browser
 
 *** Variables ***
-${SERVER}     localhost:5000
-${DELAY}      500ms
-${HOME_URL}   http://${SERVER}
-${RESET_URL}  http://${SERVER}/reset_db
-${CREATE_URL}  http://${SERVER}/create
-${BROWSER}    chromium
-${HEADLESS}   false
+${SERVER}           localhost:5000
+${DELAY}            500ms
+${HOME_URL}         http://${SERVER}
+${RESET_URL}        http://${SERVER}/reset_db
+${CREATE_URL}       http://${SERVER}/create
+${CREATE_DOI_URL}   http://${SERVER}/create/doi
+${BROWSER}          chromium
+${HEADLESS}         false
 
 *** Keywords ***
 Open And Configure Browser
