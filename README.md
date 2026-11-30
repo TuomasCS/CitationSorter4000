@@ -14,6 +14,8 @@ Definition of done:
 
 [Ryhmän pelisäännöt](pelisaannot.md)
 
+[Coverage report](coverage.txt)
+
 ## Style and lint checks
 
 Run the configured Pylint checks locally from the repository root:
