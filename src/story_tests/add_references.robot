@@ -24,13 +24,6 @@ Add An Article To The System
     Article Reference Should Be Visible In Reference List
 
 *** Keywords ***
-Go To Create Page
-    Go To    ${CREATE_URL}
-    Wait For Elements State    form    visible
-
-Go To Home Page
-    Go To    ${HOME_URL}
-
 Fill Book Reference Form
     Select Options By    id=reference_type    text    Book
     Fill Text    input[name="name"]            ${BOOK_TITLE}
