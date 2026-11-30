@@ -19,19 +19,38 @@ Improvements:
 -Spend more time on preparing a better demo for the customer meeting .
 
 -Keep the github issues updated with your work.
+Open menu
 
--Better communication. 
+-Better communication.
 
 ## Retrospective sprint 2
 
-Positive:
+Everyone listed 1 negative, 1 positive and 1 constructive feedback about sprint 2.
 
-- Better preparation and presentation
+Positives:
 
-- All planned user stories implemented
+-Better preparation and presentation.
 
-- Got working CI service
+-All planned user stories implemented.
 
-Improvment:
+-Got working CI service.
 
-- Need better testing and more tests
+-We added useful features for adding, sorting and editing references.
+
+-The application now supports more reference source types.
+
+-We added unit tests and pylint checks to improve code quality.
+
+Bad:
+
+-Deleting a reference only hides it instead of removing it from the database.
+
+Improvements:
+
+-Need better testing and more tests.
+
+-Agree on the expected behavior of features before implementation.
+
+-Add and update tests alongside new functionality.
+
+-Keep the github issues updated with progress and blockers.

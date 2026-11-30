@@ -1,12 +1,15 @@
 # OKD deployment
 
+Application URL (not the OKD API address):
+https://route-ohjelmistotuotanto-lahiopetus-2026-1.ext.okd-cs-test-0.k8s.cs.helsinki.fi
+
 ## Requirements
 
 You need:
 
 - Access to the [University VPN](https://helpdesk.it.helsinki.fi/ohjeet/kirjautuminen-ja-yhteydet/verkkoyhteydet/eduvpn-helsingin-yliopistolla)
 
-- Install the `oc` command-line tool and log in to OKD by following the [course OKD instructions on GitHub](https://github.com/ohjelmistotuotanto-hy/miniprojekti-boilerplate/blob/main/OKD.md).
+- Install the `oc` command-line tool and log in to the OKD API by following the [course OKD instructions on GitHub](https://github.com/ohjelmistotuotanto-hy/miniprojekti-boilerplate/blob/main/OKD.md). The application URL above is not the API address.
 
 - Create a local `secret.env` file from the template:
 
