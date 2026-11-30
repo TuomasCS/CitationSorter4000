@@ -31,3 +31,7 @@ enable = [
     "redefined-outer-name",
     "broad-exception-caught",
 ]
+
+[tool.coverage.run]
+branch = true
+source = ["src.app", "src.db_helper"]
