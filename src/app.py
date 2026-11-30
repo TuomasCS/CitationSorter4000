@@ -142,13 +142,11 @@ def _split_bibtex_items(text):
     start = 0
     brace_depth = 0
     quote = None
-    index = 0
 
-    while index < len(text)-1:
-        char = text[index]
-
-        if quote and char == quote:
-            quote = None
+    for index, char in enumerate(text):
+        if quote:
+            if char == quote:
+                quote = None
         elif char == '"':
             quote = char
         elif char == "{":
@@ -159,9 +157,7 @@ def _split_bibtex_items(text):
             items.append(text[start:index].strip())
             start = index + 1
 
-        index += 1
-
-    items.append(text[start:len(text)-1].strip())
+    items.append(text[start:].strip())
     return [item for item in items if item]
 
 
