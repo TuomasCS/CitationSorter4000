@@ -34,3 +34,7 @@ https://github.com/users/TuomasCS/projects/1
 ## Deployment
 
 - [OKD deployment instructions](DEPLOYMENT.md)
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
