@@ -277,9 +277,14 @@ def reset_db():
 @app.route("/export-all")
 def export_all():
     references = get_all_sources()
-    bibtex = "\n\n".join(_create_bibtex(reference) for reference in references)
+    reference_entries = [
+        {"reference": reference, "bibtex": _create_bibtex(reference)}
+        for reference in references
+    ]
+    bibtex = "\n\n".join(entry["bibtex"] for entry in reference_entries)
     return render_template(
         "export_all.html",
+        reference_entries=reference_entries,
         bibtex=bibtex,
         reference_count=len(references),
     )

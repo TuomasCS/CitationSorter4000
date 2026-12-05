@@ -7,10 +7,32 @@
   <body>
     <h1>Export all references</h1>
     {% if reference_count %}
-      <p>Copy all your references as BibTeX:</p>
+      <p>Choose the references to include in your BibTeX export:</p>
+      <p>
+        <input id="select-all" type="checkbox" checked>
+        <label for="select-all">Select all</label>
+      </p>
+      <ul>
+        {% for entry in reference_entries %}
+          <li>
+            <input
+              id="reference-{{ loop.index }}"
+              class="reference-checkbox"
+              type="checkbox"
+              checked
+              data-bibtex="{{ entry.bibtex }}"
+            >
+            <label for="reference-{{ loop.index }}">
+              {{ entry.reference.name }}
+              {% if entry.reference.author %}- {{ entry.reference.author }}{% endif %}
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+      <p>Selected references:</p>
       <textarea id="all-bibtex" rows="24" cols="100" readonly>{{ bibtex }}</textarea>
       <p>
-        <button id="copy-all" type="button">Copy all</button>
+        <button id="copy-all" type="button">Copy selected</button>
         <span id="copy-status" role="status" aria-live="polite"></span>
       </p>
     {% else %}
@@ -22,17 +44,45 @@
       <script>
         const bibtexText = document.getElementById("all-bibtex");
         const copyStatus = document.getElementById("copy-status");
+        const selectAll = document.getElementById("select-all");
+        const referenceCheckboxes = Array.from(
+          document.querySelectorAll(".reference-checkbox")
+        );
+        const copyButton = document.getElementById("copy-all");
 
-        document.getElementById("copy-all").addEventListener("click", async () => {
+        const updateSelection = () => {
+          const selected = referenceCheckboxes.filter((checkbox) => checkbox.checked);
+          bibtexText.value = selected
+            .map((checkbox) => checkbox.dataset.bibtex)
+            .join("\n\n");
+          selectAll.checked = selected.length === referenceCheckboxes.length;
+          selectAll.indeterminate = selected.length > 0
+            && selected.length < referenceCheckboxes.length;
+          copyButton.disabled = selected.length === 0;
+          copyStatus.textContent = "";
+        };
+
+        selectAll.addEventListener("change", () => {
+          referenceCheckboxes.forEach((checkbox) => {
+            checkbox.checked = selectAll.checked;
+          });
+          updateSelection();
+        });
+
+        referenceCheckboxes.forEach((checkbox) => {
+          checkbox.addEventListener("change", updateSelection);
+        });
+
+        copyButton.addEventListener("click", async () => {
           try {
             await navigator.clipboard.writeText(bibtexText.value);
-            copyStatus.textContent = "Copied all BibTeX.";
+            copyStatus.textContent = "Copied selected BibTeX.";
           } catch {
             bibtexText.focus();
             bibtexText.select();
             const copied = document.execCommand("copy");
             copyStatus.textContent = copied
-              ? "Copied all BibTeX."
+              ? "Copied selected BibTeX."
               : "Copy failed. Select the text and copy it manually.";
           }
         });

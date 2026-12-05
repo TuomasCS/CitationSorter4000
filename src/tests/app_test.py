@@ -191,6 +191,9 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertIn("Second Paper", html)
         self.assertIn("publisher = {Example Press}", html)
         self.assertIn("journal = {Computing}", html)
+        self.assertIn('id="select-all"', html)
+        self.assertEqual(html.count('class="reference-checkbox"'), 2)
+        self.assertIn("Copy selected", html)
         self.assertIn('id="copy-all"', html)
         self.assertIn("Back to main page", html)
 

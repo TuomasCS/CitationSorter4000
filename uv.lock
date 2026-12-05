@@ -144,12 +144,14 @@ dependencies = [
     { name = "pytest" },
     { name = "python-dotenv" },
     { name = "requests" },
+    { name = "robotframework-browser" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
     { name = "pylint" },
+    { name = "robotframework" },
     { name = "robotframework-browser" },
     { name = "robotframework-browser-batteries" },
 ]
@@ -163,12 +165,14 @@ requires-dist = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "requests", specifier = ">=2.34.2" },
+    { name = "robotframework-browser", specifier = ">=21.0.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7.17.3" },
     { name = "pylint", specifier = ">=4.1.4" },
+    { name = "robotframework", specifier = ">=7.5.1" },
     { name = "robotframework-browser", specifier = ">=21.0.0" },
     { name = "robotframework-browser-batteries", specifier = ">=21.0.0" },
 ]
