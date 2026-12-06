@@ -39,4 +39,4 @@ Exported BibTeX Should Contain Book Details
     Should Contain  ${bibtex}  year = {${EXPORT_BOOK_YEAR}}
     Should Contain  ${bibtex}  publisher = {${EXPORT_BOOK_PUBLISHER}}
     Wait For Elements State  id=copy-all  visible
-    Wait For Elements State  a[href="/"]  visible
+    Wait For Elements State  a.home-button  visible
