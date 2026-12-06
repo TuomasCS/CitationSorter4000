@@ -91,6 +91,8 @@ class FlaskRouteTests(unittest.TestCase):
         render.assert_called_once_with(
             "index.html",
             references=references,
+            has_references=True,
+            search_query="",
             form_values={},
             sort_options=app_module.SORT_OPTIONS,
             sort_by="default",
@@ -170,6 +172,53 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertIn('name="sort"', html)
         self.assertIn('<option value="author_asc" selected>', html)
         self.assertIn("Page count (fewest first)", html)
+
+    def test_index_search_matches_multiple_terms_across_reference_fields(self):
+        references = [
+            ReferenceData(
+                id=1,
+                name="Machine Learning",
+                author="Ada Lovelace",
+                doi="10.1234/deep-learning",
+            ),
+            ReferenceData(
+                id=2,
+                name="Cooking",
+                author="Grace Hopper",
+                doi="10.5678/cooking",
+            ),
+        ]
+        with patch.object(app_module, "get_all_sources", return_value=references):
+            response = self.client.get(
+                "/", query_string={"search": "ADA 10.1234"}
+            )
+
+        html = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Machine Learning", html)
+        self.assertNotIn("Cooking", html)
+        self.assertIn('value="ADA 10.1234"', html)
+
+    def test_index_no_search_matches_keeps_search_form_visible(self):
+        references = [ReferenceData(id=1, name="Machine Learning", author="Ada")]
+        with patch.object(app_module, "get_all_sources", return_value=references):
+            response = self.client.get("/", query_string={"search": "missing"})
+
+        html = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('name="search"', html)
+        self.assertIn("No references match your search.", html)
+        self.assertNotIn("Machine Learning", html)
+
+    def test_index_shows_search_form_when_no_references_exist(self):
+        with patch.object(app_module, "get_all_sources", return_value=[]):
+            response = self.client.get("/")
+
+        html = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('name="search"', html)
+        self.assertIn("No references added yet.", html)
+        self.assertNotIn('name="sort"', html)
 
     def test_index_groups_reference_actions_in_a_toolbar(self):
         with patch.object(app_module, "get_all_sources", return_value=[]):

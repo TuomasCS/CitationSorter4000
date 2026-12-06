@@ -84,6 +84,26 @@ def _sort_references(references, sort_by):
     return [reference for _, reference in present] + missing, sort_by
 
 
+def _filter_references(references, search_query):
+    search_terms = search_query.casefold().split()
+    if not search_terms:
+        return references
+
+    filtered_references = []
+    for reference in references:
+        reference_mapping = getattr(reference, "_mapping", None)
+        if reference_mapping is None:
+            reference_mapping = reference if isinstance(reference, Mapping) else vars(reference)
+
+        searchable_text = " ".join(
+            str(value) for value in reference_mapping.values() if value is not None
+        ).casefold()
+        if all(term in searchable_text for term in search_terms):
+            filtered_references.append(reference)
+
+    return filtered_references
+
+
 def _escape_bibtex(value): #converts character latex treats differently into safer options
     replacements = {
         "\\": r"\textbackslash{}",
@@ -255,13 +275,18 @@ def _validate_reference(values, fields):
 
 @app.route("/", endpoint="index")
 def app_index():
+    all_references = get_all_sources()
+    search_query = request.args.get("search", "").strip()
+    references = _filter_references(all_references, search_query)
     references, sort_by = _sort_references(
-        get_all_sources(), request.args.get("sort", "default")
+        references, request.args.get("sort", "default")
     )
 
     return render_template(
         "index.html",
         references=references,
+        has_references=bool(all_references),
+        search_query=search_query,
         form_values={},
         sort_options=SORT_OPTIONS,
         sort_by=sort_by,

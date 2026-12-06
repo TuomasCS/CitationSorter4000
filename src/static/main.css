@@ -79,6 +79,22 @@ label {
   padding: 5px;
 }
 
+.selection form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.selection label {
+  padding: 0;
+}
+
+.selection input[type="search"] {
+  min-width: 16rem;
+  padding: 8px;
+}
+
 .boxed {
   padding: 10px;
   margin: 5px;

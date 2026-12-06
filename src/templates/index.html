@@ -19,10 +19,21 @@
       <a class="action-button" href="{{ url_for('export_all') }}" role="button">Export all</a>
     </nav>
 
-    {% if references %}
+    {% if has_references %}
       <h2>List of your added references</h2>
-      <div class="selection">
-        <form method="get" action="/">
+    {% endif %}
+    <div class="selection">
+      <form method="get" action="/">
+        <label for="search">Search references:</label>
+        <input
+          id="search"
+          name="search"
+          type="search"
+          value="{{ search_query }}"
+          placeholder="Title, author, DOI..."
+        >
+        <button type="submit">Search</button>
+        {% if has_references %}
           <label for="sort">Sort references by:</label>
           <select id="sort" name="sort">
             {% for option, label in sort_options.items() %}
@@ -30,15 +41,21 @@
             {% endfor %}
           </select>
           <button type="submit">Sort</button>
-        </form>
-      </div>
-      <ul>
-        {% for reference in references %}
-          <div class="item">
-            <a href="/ref/{{ reference.id }}">{{ reference.name }}</a>
-          </div>
-        {% endfor %}
-      </ul>
+        {% endif %}
+      </form>
+    </div>
+    {% if has_references %}
+      {% if references %}
+        <ul>
+          {% for reference in references %}
+            <div class="item">
+              <a href="/ref/{{ reference.id }}">{{ reference.name }}</a>
+            </div>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No references match your search.</p>
+      {% endif %}
     {% else %}
       <p>No references added yet.</p>
     {% endif %}
