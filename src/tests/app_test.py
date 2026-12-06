@@ -171,6 +171,50 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertIn('<option value="author_asc" selected>', html)
         self.assertIn("Page count (fewest first)", html)
 
+    def test_index_groups_reference_actions_in_a_toolbar(self):
+        with patch.object(app_module, "get_all_sources", return_value=[]):
+            response = self.client.get("/")
+
+        html = response.get_data(as_text=True)
+        toolbar_start = html.index('<nav class="reference-actions"')
+        toolbar_end = html.index("</nav>", toolbar_start)
+        toolbar = html[toolbar_start:toolbar_end]
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('href="/create"', toolbar)
+        self.assertIn('href="/create/doi"', toolbar)
+        self.assertIn('href="/export-all"', toolbar)
+
+    def test_all_pages_include_navigation_link_to_home(self):
+        reference = ReferenceData(
+            id=1,
+            type="Book",
+            name="Example",
+            author="Ada Lovelace",
+            publish_year=1843,
+            publisher="Example Press",
+        )
+        page_paths = [
+            "/",
+            "/create",
+            "/create/doi",
+            "/export-all",
+            "/ref/1",
+            "/ref/1/edit",
+        ]
+
+        with patch.object(app_module, "get_all_sources", return_value=[]), patch.object(
+            app_module, "get_source", return_value=reference
+        ):
+            for path in page_paths:
+                with self.subTest(path=path):
+                    response = self.client.get(path)
+                    html = response.get_data(as_text=True)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn('<nav class="site-nav"', html)
+                    self.assertIn('class="home-button" href="/"', html)
+                    self.assertLess(html.index("</h1>"), html.index('<nav class="site-nav"'))
+
     def test_export_all_renders_bibtex_for_every_reference(self):
         references = [
             ReferenceData(

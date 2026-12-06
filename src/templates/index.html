@@ -6,15 +6,18 @@
   </head>
   <body>
     <h1>Citation Sorter 4000</h1>
+    {% include "navigation.html" %}
     {% with message = get_flashed_messages() %}
     {% if message %}
     {{ message[0] }}
     {% endif %}
     {% endwith %}
     <h2>Add a reference</h2>
-    <a href="{{ url_for('add_reference') }}" role="button">Add reference manually</a>
-    <a href="{{ url_for('add_reference_by_doi') }}" role="button">Add reference by DOI</a>
-    <a href="{{ url_for('export_all') }}" role="button">Export all</a>
+    <nav class="reference-actions" aria-label="Reference actions">
+      <a class="action-button" href="{{ url_for('add_reference') }}" role="button">Add reference manually</a>
+      <a class="action-button" href="{{ url_for('add_reference_by_doi') }}" role="button">Add reference by DOI</a>
+      <a class="action-button" href="{{ url_for('export_all') }}" role="button">Export all</a>
+    </nav>
 
     {% if references %}
       <h2>List of your added references</h2>

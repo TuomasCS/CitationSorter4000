@@ -7,6 +7,7 @@
   <body>
     {% if doi %}
       <h1>Add reference by DOI</h1>
+      {% include "navigation.html" %}
       {% if error %}
         <p role="alert">{{ error }}</p>
       {% endif %}
@@ -27,6 +28,7 @@
       <p><a href="{{ url_for('add_reference') }}">Add manually instead</a></p>
     {% else %}
       <h1>Add reference</h1>
+      {% include "navigation.html" %}
       {% if error %}
         <p role="alert">{{ error }}</p>
       {% endif %}
