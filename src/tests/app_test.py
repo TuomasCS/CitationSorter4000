@@ -73,6 +73,75 @@ class FlaskRouteTests(unittest.TestCase):
     def tearDown(self):
         app_module.app.testing = self._previous_testing
 
+    def test_chat_page_renders(self):
+        response = self.client.get("/chat")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"API token", response.data)
+        self.assertIn(b"gpt-6-luna", response.data)
+        self.assertIn(b"AI helper", response.data)
+
+    def test_chat_completion_uses_prompt_file_and_fixed_model(self):
+        mock_response = SimpleNamespace(
+            ok=True,
+            json=lambda: {"choices": [{"message": {"content": "Use BibTeX."}}]},
+        )
+        with patch.object(app_module.requests, "post", return_value=mock_response) as post:
+            response = self.client.post(
+                "/chat/completions",
+                headers={"Authorization": "Bearer example-token"},
+                json={
+                    "model": "user-selected-model",
+                    "messages": [{"role": "user", "content": "How do I export?"}],
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"reply": "Use BibTeX."})
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], app_module.CHAT_API_URL)
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer example-token")
+        self.assertEqual(kwargs["json"]["model"], "gpt-6-luna")
+        self.assertEqual(kwargs["json"]["messages"][0]["role"], "system")
+        self.assertEqual(
+            kwargs["json"]["messages"][0]["content"],
+            open("src/prompt.md", encoding="utf-8").read().strip(),
+        )
+        self.assertEqual(
+            kwargs["json"]["messages"][1],
+            {"role": "user", "content": "How do I export?"},
+        )
+
+    def test_chat_completion_rejects_missing_token_and_invalid_roles(self):
+        missing_token_response = self.client.post(
+            "/chat/completions",
+            json={"messages": [{"role": "user", "content": "Hi"}]},
+        )
+        invalid_role_response = self.client.post(
+            "/chat/completions",
+            headers={"Authorization": "Bearer example-token"},
+            json={
+                "messages": [{"role": [], "content": "Hi"}],
+            },
+        )
+
+        self.assertEqual(missing_token_response.status_code, 401)
+        self.assertEqual(invalid_role_response.status_code, 400)
+
+    def test_chat_completion_handles_upstream_failure_without_exposing_response_body(self):
+        mock_response = SimpleNamespace(ok=False, status_code=401)
+        with patch.object(app_module.requests, "post", return_value=mock_response):
+            response = self.client.post(
+                "/chat/completions",
+                headers={"Authorization": "Bearer example-token"},
+                json={
+                    "messages": [{"role": "user", "content": "Hi"}],
+                },
+            )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("HTTP 401", response.json["error"])
+
     def test_field_label_returns_configured_label_or_original_column(self):
         column, label = next(iter(app_module.FIELD_LABELS.items()))
 

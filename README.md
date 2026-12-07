@@ -5,6 +5,11 @@ publication year. Page ranges such as `10--15` are sorted by their number of
 pages; references without a value for the selected criterion appear last.
 Use **Export all** to view all saved references as BibTeX and copy them together.
 
+The **AI helper** page provides an optional chat interface 
+The model used is `gpt-6-luna`
+Prompt is defined in [src/prompt.md] 
+AI cannot access or change saved references.
+
 Definition of done:
 
 1. Functionality: The feature works according to requirements without fatal errors.

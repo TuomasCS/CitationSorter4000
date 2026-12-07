@@ -1,9 +1,10 @@
 import re
 from collections.abc import Mapping
+from pathlib import Path
 from urllib.parse import urlsplit
 import requests
 
-from flask import abort, redirect, render_template, request, url_for, flash, session
+from flask import abort, jsonify, redirect, render_template, request, url_for, flash, session
 from src.config import app
 from src.db_helper import (
     add_source,
@@ -31,6 +32,13 @@ SORT_OPTIONS = {
     "year_asc": "Reference year (oldest first)",
     "year_desc": "Reference year (newest first)",
 }
+CHAT_API_URL = "https://curre.helsinki.fi/chat/api/external/v1/chat/completions"
+CHAT_MODEL = "gpt-6-luna"
+CHAT_SYSTEM_PROMPT = Path(__file__).with_name("prompt.md").read_text(
+    encoding="utf-8"
+).strip()
+if not CHAT_SYSTEM_PROMPT:
+    raise RuntimeError("The chatbot prompt file src/prompt.md must not be empty.")
 
 
 def _page_count(pages):
@@ -291,6 +299,82 @@ def app_index():
         sort_options=SORT_OPTIONS,
         sort_by=sort_by,
     )
+
+
+@app.route("/chat")
+def chat():
+    return render_template("chat.html", chat_model=CHAT_MODEL)
+
+
+@app.route("/chat/completions", methods=["POST"])
+def chat_completions():
+    authorization = request.headers.get("Authorization", "")
+    if not authorization.startswith("Bearer ") or not authorization[7:].strip():
+        return jsonify(error="Enter an API token to use the chat."), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="The chat request must be valid JSON."), 400
+
+    messages = data.get("messages")
+    if not isinstance(messages, list) or not 1 <= len(messages) <= 40:
+        return jsonify(error="The conversation must contain 1 to 40 messages."), 400
+
+    validated_messages = []
+    total_content_length = 0
+    for message in messages:
+        if not isinstance(message, dict):
+            return jsonify(error="Each message must have a role and text."), 400
+        role = message.get("role")
+        content = message.get("content")
+        if not isinstance(role, str) or role not in {"user", "assistant"} or not isinstance(content, str):
+            return jsonify(error="Messages must contain user or assistant text."), 400
+        if not content.strip() or len(content) > 6000:
+            return jsonify(error="Each message must contain 1 to 6000 characters."), 400
+        total_content_length += len(content)
+        if total_content_length > 30000:
+            return jsonify(error="The conversation is too long to send."), 400
+        validated_messages.append({"role": role, "content": content})
+
+    if validated_messages[-1]["role"] != "user":
+        return jsonify(error="Send a user message to continue the conversation."), 400
+
+    api_key = authorization[7:].strip()
+    payload = {
+        "model": CHAT_MODEL,
+        "messages": [
+            {"role": "system", "content": CHAT_SYSTEM_PROMPT},
+            *validated_messages,
+        ],
+    }
+    try:
+        response = requests.post(
+            CHAT_API_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=(5, 60),
+        )
+    except requests.Timeout:
+        return jsonify(error="The AI service took too long to respond. Try again."), 504
+    except requests.RequestException:
+        return jsonify(error="Could not connect to the AI service. Try again."), 502
+
+    if not response.ok:
+        status = response.status_code if response.status_code < 500 else 502
+        return jsonify(error=f"The AI service returned an error (HTTP {response.status_code})."), status
+
+    try:
+        result = response.json()
+        answer = result["choices"][0]["message"]["content"]
+    except (ValueError, KeyError, IndexError, TypeError):
+        return jsonify(error="The AI service returned an unexpected response."), 502
+    if not isinstance(answer, str):
+        return jsonify(error="The AI service returned an unexpected response."), 502
+
+    return jsonify(reply=answer)
 
 
 @app.route("/reset_db")

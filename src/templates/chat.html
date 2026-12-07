@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>AI helper - Citation Sorter 4000</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+  </head>
+  <body>
+    <h1>AI helper</h1>
+    {% include "navigation.html" %}
+    <main class="chat-container">
+      <p>
+        Ask for help here
+      </p>
+      <p>
+        Your API token is stored in this browser tab's session storage so it
+        remains available while you browse this app. 
+      </p>
+
+      <div class="chat-settings">
+        <label for="api-token">API token</label>
+        <input id="api-token" type="password" autocomplete="off" required>
+        <label for="model">Model</label>
+        <input id="model" type="text" value="{{ chat_model }}" readonly>
+        <button id="clear-conversation" type="button">Clear conversation</button>
+        <button id="clear-chat" type="button">Clear conversation and token</button>
+      </div>
+
+      <section
+        id="chat-transcript"
+        class="chat-transcript"
+        aria-label="Conversation"
+        aria-live="polite"
+      ></section>
+
+      <form id="chat-compose" class="chat-compose">
+        <label for="message">Message</label>
+        <textarea id="message" maxlength="6000" required></textarea>
+        <button id="send-message" type="submit">Send</button>
+      </form>
+      <p id="chat-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <script>
+      const composeForm = document.getElementById("chat-compose");
+      const tokenInput = document.getElementById("api-token");
+      const messageInput = document.getElementById("message");
+      const transcript = document.getElementById("chat-transcript");
+      const status = document.getElementById("chat-status");
+      const sendButton = document.getElementById("send-message");
+      const storageKey = "citation-sorter-chat-state";
+      const messages = [];
+
+      function saveState() {
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify({
+            token: tokenInput.value,
+            messages
+          }));
+        } catch {
+          status.textContent = "Could not save this chat in the browser tab.";
+        }
+      }
+
+      function restoreState() {
+        try {
+          const savedState = sessionStorage.getItem(storageKey);
+          if (!savedState) {
+            return;
+          }
+          const state = JSON.parse(savedState);
+          tokenInput.value = state.token || "";
+          messages.push(...(Array.isArray(state.messages) ? state.messages : []));
+          messages.forEach(({ role, content }) => showMessage(role, content));
+        } catch {
+          status.textContent = "Could not restore the saved chat from this browser tab.";
+        }
+      }
+
+      function showMessage(role, content, isError = false) {
+        const paragraph = document.createElement("p");
+        paragraph.className = `chat-message chat-message-${isError ? "error" : role}`;
+        paragraph.textContent = `${isError ? "Error" : role === "user" ? "You" : "Assistant"}: ${content}`;
+        transcript.appendChild(paragraph);
+        transcript.scrollTop = transcript.scrollHeight;
+        return paragraph;
+      }
+
+      tokenInput.addEventListener("input", saveState);
+      restoreState();
+
+      function clearConversation() {
+        messages.length = 0;
+        transcript.replaceChildren();
+        status.textContent = "";
+        messageInput.focus();
+      }
+
+      document.getElementById("clear-conversation").addEventListener("click", () => {
+        clearConversation();
+        saveState();
+      });
+
+      document.getElementById("clear-chat").addEventListener("click", () => {
+        clearConversation();
+        tokenInput.value = "";
+        try {
+          sessionStorage.removeItem(storageKey);
+        } catch {
+          status.textContent = "Could not clear the saved chat from this browser tab.";
+        }
+      });
+
+      messageInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          if (!sendButton.disabled) {
+            composeForm.requestSubmit();
+          }
+        }
+      });
+
+      composeForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const apiToken = tokenInput.value.trim();
+        const content = messageInput.value.trim();
+        if (!apiToken || !content) {
+          status.textContent = "Enter your API token and a message.";
+          return;
+        }
+
+        const userMessage = { role: "user", content };
+        messages.push(userMessage);
+        saveState();
+        const displayedUserMessage = showMessage(userMessage.role, userMessage.content);
+        messageInput.value = "";
+        status.textContent = "Waiting for the AI service...";
+        sendButton.disabled = true;
+
+        try {
+          const response = await fetch("{{ url_for('chat_completions') }}", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + apiToken,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ messages })
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.error || `Request failed (HTTP ${response.status}).`);
+          }
+          messages.push({ role: "assistant", content: result.reply });
+          saveState();
+          showMessage("assistant", result.reply);
+          status.textContent = "";
+        } catch (error) {
+          messages.pop();
+          saveState();
+          displayedUserMessage.remove();
+          messageInput.value = content;
+          showMessage("assistant", error.message, true);
+          status.textContent = "Your message was not sent successfully.";
+        } finally {
+          sendButton.disabled = false;
+          messageInput.focus();
+        }
+      });
+    </script>
+  </body>
+</html>
