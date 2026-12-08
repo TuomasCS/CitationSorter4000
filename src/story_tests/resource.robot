@@ -4,13 +4,30 @@ Library  Browser
 *** Variables ***
 ${SERVER}           localhost:5000
 ${DELAY}            500ms
-${HOME_URL}         http://${SERVER}
-${RESET_URL}        http://${SERVER}/reset_db
-${CREATE_URL}       http://${SERVER}/create
-${CREATE_DOI_URL}   http://${SERVER}/create/doi
-${EXPORT_URL}       http://${SERVER}/export-all
 ${BROWSER}          chromium
 ${HEADLESS}         false
+${BOOK_TITLE}       Clean Code
+${BOOK_TYPE}        Book
+${BOOK_AUTHOR}      Robert C. Martin
+${BOOK_YEAR}        2008
+${BOOK_PUBLISHER}   Prentice Hall
+${ARTICLE_TITLE}    Software Engineering at Google
+${ARTICLE_AUTHOR}   Titus Winters
+${ARTICLE_YEAR}     2020
+${ARTICLE_VOLUME}   12
+${ARTICLE_PAGES}    30-35
+${DOI}              10.1145/3767157
+${LINK}             https://dl.acm.org/doi/10.1145/3767157
+${DOI_REFERENCE_TITLE}  How Do Machine Learning Models Change?
+${DOI_REFERENCE_AUTHOR}  Castaño, Joel and Cabañas, Rafael and Salmerón, Antonio and Lo, David and Martínez-Fernández, Silverio
+${DOI_REFERENCE_JOURNAL}  ACM Transactions on Software Engineering and Methodology
+${DOI_REFERENCE_YEAR}  2026
+${DOI_REFERENCE_MONTH}  June
+${DOI_REFERENCE_VOLUME}  35
+${DOI_REFERENCE_NUMBER}  7
+${DOI_REFERENCE_PAGES}  1–50
+${DOI_REFERENCE_URL}  http://dx.doi.org/10.1145/3767157
+${DOI_REFERENCE_ISSN}  1557-7392
 
 *** Keywords ***
 Open And Configure Browser
@@ -23,17 +40,74 @@ Open And Configure Browser
     New Page  about:blank
 
 Reset Todos
-    Go To  ${RESET_URL}
+    Go To    http://${SERVER}/reset_db
 
 Go To Create Page
-    Go To    ${CREATE_URL}
+    Go To    http://${SERVER}/create
     Wait For Elements State    form    visible
 
 Go To Home Page
-    Go To    ${HOME_URL}
+    Go To    http://${SERVER}
 
-Go To DOI Page
-    Go To    ${CREATE_DOI_URL}
+Go To Create By DOI Page
+    Go To    http://${SERVER}/create/doi
+
+Go To Create By Link Page
+    Go To    http://${SERVER}/create/link
 
 Go To Export Page
-    Go To    ${EXPORT_URL}
+    Go To    http://${SERVER}/export-all
+
+Page Should Be Open With Title
+    [Arguments]    ${title}
+    ${page_title}=  Get Text  title
+    Should Contain  ${page_title}  ${title}
+
+Page Should Contain Text
+    [Arguments]  ${text}
+    ${page_text}=    Get Text    body
+    Should Contain    ${page_text}    ${text}
+
+The Reference List Should Include
+    [Arguments]  ${reference}
+    ${page_text}=    Get Text    body
+    Should Contain    ${page_text}    ${reference}
+
+Fill In Form
+    [Arguments]  ${name}  ${input}
+    Fill Text    input[name="${name}"]  ${input}
+
+DOI Reference Fields Should Be Prefilled
+    ${title}=  Get Attribute  input[name="name"]  value
+    Should Be Equal  ${title}  ${DOI_REFERENCE_TITLE}
+
+    ${author}=  Get Attribute  input[name="author"]  value
+    Should Be Equal  ${author}  ${DOI_REFERENCE_AUTHOR}
+
+    ${journal}=  Get Attribute  input[name="journal"]  value
+    Should Be Equal  ${journal}  ${DOI_REFERENCE_JOURNAL}
+
+    ${year}=  Get Attribute  input[name="publish_year"]  value
+    Should Be Equal  ${year}  ${DOI_REFERENCE_YEAR}
+
+    ${month}=  Get Attribute  input[name="publish_month"]  value
+    Should Be Equal  ${month}  ${DOI_REFERENCE_MONTH}
+
+    ${volume}=  Get Attribute  input[name="volume"]  value
+    Should Be Equal  ${volume}  ${DOI_REFERENCE_VOLUME}
+
+    ${number}=  Get Attribute  input[name="number"]  value
+    Should Be Equal  ${number}  ${DOI_REFERENCE_NUMBER}
+
+    ${pages}=  Get Attribute  input[name="pages"]  value
+    Should Be Equal  ${pages}  ${DOI_REFERENCE_PAGES}
+
+    ${url}=  Get Attribute  input[name="url"]  value
+    Should Be Equal  ${url}  ${DOI_REFERENCE_URL}
+
+    ${issn}=  Get Attribute  input[name="issn"]  value
+    Should Be Equal  ${issn}  ${DOI_REFERENCE_ISSN}
+
+Submit Form
+    Click    button[type="submit"]
+    Wait For Load State    networkidle
