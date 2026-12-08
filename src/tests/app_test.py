@@ -595,6 +595,62 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertEqual(prefill["type"], "Book")
         self.assertEqual(prefill["doi"], "10.1234/test")
 
+    def test_add_reference_by_link_get_and_empty_post(self):
+        get_response = self.client.get("/create/link")
+        self.assertEqual(get_response.status_code, 200)
+        self.assertIn(b"Link:", get_response.data)
+
+        post_response = self.client.post("/create/link", data={"link": "  "})
+        self.assertEqual(post_response.status_code, 400)
+        self.assertIn(b"Enter a link", post_response.data)
+
+    def test_add_reference_by_link_rejects_link_without_doi(self):
+        response = self.client.post(
+            "/create/link",
+            data={"link": "https://example.org/articles/no-doi-here"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"containing a DOI", response.data)
+
+    def test_extract_doi_supports_general_and_acm_links(self):
+        self.assertEqual(
+            app_module.extract_doi_from_link("https://example.org/article/10.1234/abc-def"),
+            "10.1234/abc-def",
+        )
+        self.assertEqual(
+            app_module.extract_doi_from_link("https://dl.acm.org/doi/10.1145/123456"),
+            "10.1145/123456",
+        )
+
+    def test_add_reference_by_link_accepts_bibtex_and_stores_prefill(self):
+        mock_response = SimpleNamespace(
+            text="@article{demo, title={Linked article}, author={Ada Lovelace}, year={2024}}",
+            raise_for_status=lambda: None,
+        )
+        with patch.object(app_module.requests, "get", return_value=mock_response):
+            response = self.client.post(
+                "/create/link",
+                data={"link": "https://dl.acm.org/doi/10.1145/123456"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/create")
+        with self.client.session_transaction() as session:
+            prefill = session["doi_reference"]
+        self.assertEqual(prefill["type"], "Article")
+        self.assertEqual(prefill["doi"], "10.1145/123456")
+
+    def test_add_reference_by_link_handles_retrieval_failure(self):
+        with patch.object(app_module.requests, "get") as get:
+            get.side_effect = app_module.requests.RequestException("network error")
+            response = self.client.post(
+                "/create/link",
+                data={"link": "https://example.org/article/10.1234/test"},
+            )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn(b"Could not retrieve reference information", response.data)
+
     def test_bibtex_parser_and_normalizer_cover_supported_formats(self):
         bibtex = '@article{demo, title={A &amp; B}, year={2024}}'
 
@@ -605,7 +661,7 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertEqual(parsed["name"], "A &amp; B")
         self.assertEqual(parsed["publish_year"], "2024")
         self.assertEqual(
-            app_module._normalize_doi("https://dx.doi.org/10.1234/test"),
+            app_module.normalize_doi("https://dx.doi.org/10.1234/test"),
             "10.1234/test",
         )
 

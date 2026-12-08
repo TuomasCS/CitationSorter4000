@@ -14,12 +14,16 @@ from src.db_helper import (
     update_source,
     reset,
 )
+from src.doi_helper import (
+    extract_doi_from_link,
+    fetch_reference_by_doi,
+    get_reference_info_from_bibtex,
+    normalize_doi,
+)
 from src.reference_config import (
     REFERENCE_FIELD_SCHEMAS,
     ENTRY_TYPE_ALIASES,
     FIELD_LABELS,
-    bibtex_field_to_table_field,
-    BIBTEX_ENTRY_TYPE_NAMES,
 )
 
 SORT_OPTIONS = {
@@ -164,79 +168,6 @@ def _create_bibtex(reference): # converts the information into bibtex
         f"  {field} = {{{_escape_bibtex(value)}}}" for field, value in fields
     )
     return f"@{entry_type}{{{citation_key},\n{formatted_fields}\n}}"
-
-def _split_bibtex_items(text):
-    items = []
-    start = 0
-    brace_depth = 0
-    quote = None
-
-    for index, char in enumerate(text):
-        if quote:
-            if char == quote:
-                quote = None
-        elif char == '"':
-            quote = char
-        elif char == "{":
-            brace_depth += 1
-        elif char == "}" and brace_depth > 0:
-            brace_depth -= 1
-        elif char == "," and brace_depth == 0:
-            items.append(text[start:index].strip())
-            start = index + 1
-
-    items.append(text[start:].strip())
-    return [item for item in items if item]
-
-
-def get_reference_info_from_bibtex(value):
-    if not value or not isinstance(value, str):
-        return None
-
-    match = re.match(r"\s*@([A-Za-z]+)\s*\{", value, flags=re.DOTALL)
-    if not match:
-        return None
-
-    bibtex_type = match.group(1).casefold()
-    info_start = value.find("{")
-    closing_index = value.rfind("}")
-    if info_start < 0 or closing_index <= info_start:
-        return None
-
-    bibtex_body = value[info_start + 1:closing_index]
-    info_list = _split_bibtex_items(bibtex_body)
-    reference = {"type": bibtex_type}
-
-    for info in info_list:
-        if "=" not in info:
-            reference["citation_key"] = info.strip()
-            continue
-
-        field, field_value = info.split("=", 1)
-        field_value = field_value.strip()
-        if re.fullmatch(r"\{.*\}", field_value, flags=re.DOTALL):
-            field_value = re.sub(r"^\{|\}$", "", field_value)
-
-        table_field = bibtex_field_to_table_field(field.strip().casefold())
-
-        if table_field:
-            reference[table_field] = field_value.strip()
-
-    return reference
-
-
-def _normalize_doi(doi):
-    doi = (doi or "").strip()
-    doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
-    doi = re.sub(r"^doi:\s*", "", doi, flags=re.IGNORECASE)
-    return doi
-
-
-def _bibtex_type_to_natural_name(bibtex_type):
-    bibtex_type = (bibtex_type or "").strip().casefold()
-    name = BIBTEX_ENTRY_TYPE_NAMES.get(bibtex_type)
-    return name if name in ENTRY_TYPE_ALIASES else "Online source"
-
 
 @app.template_filter("field_label")
 def field_label(column):
@@ -457,7 +388,7 @@ def add_reference_by_doi():
             error=None,
         )
 
-    doi = _normalize_doi(request.form.get("doi", ""))
+    doi = normalize_doi(request.form.get("doi", ""))
     if not doi:
         return render_template(
             "add_reference.html",
@@ -467,12 +398,7 @@ def add_reference_by_doi():
         ), 400
 
     try:
-        response = requests.get(
-            f"https://doi.org/{doi}",
-            headers={"Accept": "application/x-bibtex"},
-            timeout=10,
-        )
-        response.raise_for_status()
+        reference = fetch_reference_by_doi(doi)
     except requests.RequestException:
         return render_template(
             "add_reference.html",
@@ -481,7 +407,6 @@ def add_reference_by_doi():
             error="Could not retrieve reference information from DOI.",
         ), 502
 
-    reference = get_reference_info_from_bibtex(response.text)
     if reference is None:
         return render_template(
             "add_reference.html",
@@ -490,9 +415,55 @@ def add_reference_by_doi():
             error="The DOI did not return BibTeX reference information.",
         ), 502
 
-    bibtex_type = reference.pop("type")
-    reference["type"] = _bibtex_type_to_natural_name(bibtex_type)
-    reference["doi"] = reference.get("doi") or doi
+    session["doi_reference"] = reference
+    return redirect(url_for("add_reference"))
+
+
+@app.route("/create/link", methods=["GET", "POST"])
+def add_reference_by_link():
+    if request.method == "GET":
+        return render_template(
+            "add_reference.html",
+            link=True,
+            link_value="",
+            error=None,
+        )
+
+    link_value = request.form.get("link", "").strip()
+    if not link_value:
+        return render_template(
+            "add_reference.html",
+            link=True,
+            link_value="",
+            error="Enter a link that contains or ends in a DOI.",
+        ), 400
+
+    doi = extract_doi_from_link(link_value)
+    if doi is None:
+        return render_template(
+            "add_reference.html",
+            link=True,
+            link_value=link_value,
+            error="Enter a valid HTTP or HTTPS link containing a DOI.",
+        ), 400
+
+    try:
+        reference = fetch_reference_by_doi(doi)
+    except requests.RequestException:
+        return render_template(
+            "add_reference.html",
+            link=True,
+            link_value=link_value,
+            error="Could not retrieve reference information from DOI.",
+        ), 502
+
+    if reference is None:
+        return render_template(
+            "add_reference.html",
+            link=True,
+            link_value=link_value,
+            error="The DOI did not return BibTeX reference information.",
+        ), 502
 
     session["doi_reference"] = reference
     return redirect(url_for("add_reference"))

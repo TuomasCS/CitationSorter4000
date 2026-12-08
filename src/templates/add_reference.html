@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>{% if doi %}Add reference by DOI{% else %}Add reference{% endif %}</title>
+    <title>{% if doi %}Add reference by DOI{% elif link %}Add reference by link{% else %}Add reference{% endif %}</title>
     <link rel="stylesheet" href="/static/main.css">
   </head>
   <body>
@@ -25,6 +25,28 @@
         <button type="submit">Find reference</button>
       </form>
 
+      <p><a href="{{ url_for('add_reference') }}">Add manually instead</a></p>
+    {% elif link %}
+      <h1>Add reference by link</h1>
+      {% include "navigation.html" %}
+      {% if error %}
+        <p role="alert">{{ error }}</p>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('add_reference_by_link') }}">
+        <label for="link">Link:</label>
+        <input
+          id="link"
+          name="link"
+          type="url"
+          value="{{ link_value }}"
+          placeholder="https://dl.acm.org/doi/10.1145/123456"
+          required
+        >
+        <button type="submit">Find reference</button>
+      </form>
+
+      <p><a href="{{ url_for('add_reference_by_doi') }}">Enter a DOI instead</a></p>
       <p><a href="{{ url_for('add_reference') }}">Add manually instead</a></p>
     {% else %}
       <h1>Add reference</h1>
