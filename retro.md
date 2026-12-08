@@ -54,3 +54,17 @@ Improvements:
 -Add and update tests alongside new functionality.
 
 -Keep the github issues updated with progress and blockers.
+
+## Retrospective sprint 3
+
+Good:
+
+-Everyone knows what they're doing takes initiative for their own tasks.
+
+-Progress is made smoothly.
+
+Improvements:
+
+-Still needs better testing.
+
+There was literally nothing bad.
