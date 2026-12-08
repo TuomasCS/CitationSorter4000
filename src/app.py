@@ -17,7 +17,6 @@ from src.db_helper import (
 from src.doi_helper import (
     extract_doi_from_link,
     fetch_reference_by_doi,
-    get_reference_info_from_bibtex,
     normalize_doi,
 )
 from src.reference_config import (
