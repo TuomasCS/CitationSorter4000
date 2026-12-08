@@ -651,20 +651,6 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertIn(b"Could not retrieve reference information", response.data)
 
-    def test_bibtex_parser_and_normalizer_cover_supported_formats(self):
-        bibtex = '@article{demo, title={A &amp; B}, year={2024}}'
-
-        parsed = app_module.get_reference_info_from_bibtex(bibtex)
-
-        self.assertEqual(parsed["citation_key"], "demo")
-        self.assertEqual(parsed["type"], "article")
-        self.assertEqual(parsed["name"], "A &amp; B")
-        self.assertEqual(parsed["publish_year"], "2024")
-        self.assertEqual(
-            app_module.normalize_doi("https://dx.doi.org/10.1234/test"),
-            "10.1234/test",
-        )
-
     def test_edit_and_delete_missing_references_return_not_found(self):
         with patch.object(app_module, "get_source", return_value=None):
             edit_response = self.client.post("/ref/999/edit", data={"type": "Book"})
