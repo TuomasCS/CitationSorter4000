@@ -357,6 +357,7 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertEqual(html.count('class="reference-checkbox"'), 2)
         self.assertIn("Copy selected", html)
         self.assertIn('id="copy-all"', html)
+        self.assertIn('id="download-selected"', html)
         self.assertIn("Back to main page", html)
 
     def test_export_all_shows_empty_state_without_copy_button(self):
@@ -367,6 +368,7 @@ class FlaskRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("No references to export.", html)
         self.assertNotIn('id="copy-all"', html)
+        self.assertNotIn('id="download-selected"', html)
 
     def test_create_reference_rejects_missing_title(self):
         form = {"name": "   ", "type": "Article", "author": "Ada Lovelace"}
