@@ -46,7 +46,8 @@ Download Selected BibTeX
     ${download_promise}=  Promise To Wait For Download  ${TEMPDIR}${/}selected-references.bib
     Click  id=download-selected
     ${download}=  Wait For  ${download_promise}
-    Should Be Equal  ${download.suggestedFilename}  selected-references.bib
+    Should Contain  ${download.suggestedFilename}  selected-references-
+    Should Contain  ${download.suggestedFilename}  .bib
     File Should Exist  ${download.saveAs}
     ${downloaded_bibtex}=  Get File  ${download.saveAs}
     Should Contain  ${downloaded_bibtex}  ${BOOK_TITLE}

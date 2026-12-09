@@ -100,10 +100,12 @@
           const downloadUrl = URL.createObjectURL(bibtexFile);
           const downloadLink = document.createElement("a");
           downloadLink.href = downloadUrl;
-          downloadLink.download = "selected-references.bib";
+          const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+          downloadLink.download = `selected-references-${timestamp}.bib`;
           document.body.appendChild(downloadLink);
           downloadLink.click();
           downloadLink.remove();
+          copyStatus.textContent = `Download started: ${downloadLink.download}`;
           window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
         });
       </script>
