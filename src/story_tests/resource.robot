@@ -111,3 +111,22 @@ DOI Reference Fields Should Be Prefilled
 Submit Form
     Click    button[type="submit"]
     Wait For Load State    networkidle
+
+Add Book Reference
+    Go To Create Page
+    Select Options By  id=reference_type  text  ${BOOK_TYPE}
+    Fill In Form  name  ${BOOK_TITLE}
+    Fill In Form  author  ${BOOK_AUTHOR}
+    Fill In Form  publish_year  ${BOOK_YEAR}
+    Fill In Form  publisher  ${BOOK_PUBLISHER}
+    Submit Form
+
+Add Article Reference
+    Go To Create Page
+    Select Options By  id=reference_type  text  Article
+    Fill In Form  name  ${ARTICLE_TITLE}
+    Fill In Form  author  ${ARTICLE_AUTHOR}
+    Fill In Form  publish_year  ${ARTICLE_YEAR}
+    Fill In Form  volume  ${ARTICLE_VOLUME}
+    Fill In Form  pages  ${ARTICLE_PAGES}
+    Submit Form
