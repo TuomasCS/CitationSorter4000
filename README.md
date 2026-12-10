@@ -19,7 +19,16 @@ Definition of done:
 
 [Ryhmän pelisäännöt](pelisaannot.md)
 
-[Coverage report](coverage.txt)
+## Unit tests and coverage
+
+The relevant parts of the application are tested with unit tests. Run them from
+the repository root:
+
+```bash
+uv run pytest src/tests
+```
+
+See the [coverage report](coverage.txt).
 
 ## Style and lint checks
 
