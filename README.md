@@ -19,6 +19,9 @@ Definition of done:
 
 [Ryhmän pelisäännöt](pelisaannot.md)
 
+[Raportti](raportti.md)
+
+
 ## Unit tests and coverage
 
 The relevant parts of the application are tested with unit tests. Run them from
