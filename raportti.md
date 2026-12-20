@@ -1,4 +1,3 @@
-Problems during the sprints
 
 ## sprint 1:
 During the first sprint we focused on getting the project started. We established a group discord and telegram on the first meeting, and planned the first sprint together. Some issues arose, such as our lack of preparedness for the first client meeting, and we had some issues with the OKD-cluster. We felt that everyone did their part, and contributed meaningfully to the project. 
