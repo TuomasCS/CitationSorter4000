@@ -51,3 +51,11 @@ Major additions:
 - AI chatbot
 - easier navigation
 - individual reference selection for exports
+
+## learnt
+
+We learnt a lot of practical things from the group project, roughly the things that were taught on the course, such as version control, continous integration, communication, story planning.
+
+## what we would've liked to learn
+
+We would've liked to have a more technically challenging task, as we felt the current task could've been one-shot by artificial intelligence in an hour or so. This led to us adding unnecessary, or unnecessarily necessary additions. It is understandable why, as the point of the course was not the technical challenge of the project itself, but more so to learn the good fundamentals for software development. 
